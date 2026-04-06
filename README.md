@@ -1,105 +1,168 @@
 # pilot
 
-`pilot` is a Go CLI that reduces setup friction when starting development work.
-It combines project discovery, task running, session restore, and environment checks.
-It also records usage history to rank results by recency/frequency.
+<p align="center">
+  <strong>One CLI to start work faster across all your repos.</strong><br/>
+  Discover project → run task → restore session → verify environment.
+</p>
 
-## Install (local build)
+<p align="center">
+  <a href="https://github.com/Gav1nnn/pilot/actions/workflows/ci.yml"><img src="https://github.com/Gav1nnn/pilot/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Gav1nnn/pilot/actions/workflows/release.yml"><img src="https://github.com/Gav1nnn/pilot/actions/workflows/release.yml/badge.svg" alt="Release"></a>
+  <a href="https://github.com/Gav1nnn/pilot/releases"><img src="https://img.shields.io/github/v/release/Gav1nnn/pilot?sort=semver" alt="Release Version"></a>
+  <a href="https://github.com/Gav1nnn/pilot/blob/main/go.mod"><img src="https://img.shields.io/github/go-mod/go-version/Gav1nnn/pilot" alt="Go Version"></a>
+</p>
+
+## Why pilot
+
+`pilot` is a workspace orchestrator CLI built with Go.
+It focuses on the highest-friction part of daily development: getting into the right repo, finding the right command, restoring context, and validating environment readiness.
+
+If you frequently switch between multiple projects, `pilot` helps you stop memorizing paths and task commands.
+
+## Core capabilities
+
+- Project discovery with ranking by query relevance and usage history.
+- Task discovery from `.pilot.yaml`, `Taskfile`, `Makefile`, `package.json`, `justfile`, and `README` shell blocks.
+- Session recovery with tmux (or custom session command).
+- Readiness checks for required commands, env vars, files, and Go minimum version.
+- Build metadata support (`version`, `commit`, `date`) for reproducible releases.
+
+## Quickstart (60 seconds)
 
 ```bash
+# 1) Build and install
 make build
 make install
-```
 
-Default install path is `~/.local/bin/pilot`.
-
-## Quick start
-
-```bash
-pilot init
-pilot open api
-pilot run dev
-pilot session
-pilot doctor
-pilot version
-```
-
-## Shell integration (`cd` support)
-
-`pilot open` returns a path. To directly `cd` in your current shell, source this helper:
-
-```bash
+# 2) (Optional) enable "pilot-open" to auto-cd in current shell
 source /absolute/path/to/pilot/scripts/pilot.zsh
+
+# 3) Initialize local project config
+cd /path/to/your/repo
+pilot init
+
+# 4) Typical daily flow
 pilot-open api
+pilot run dev
+pilot doctor
+pilot session
 ```
 
-## Commands
+`make install` installs binary to `~/.local/bin/pilot`.
 
-- `pilot open [query]`
-  - discover projects from configured roots and `zoxide`, then print path/open shell/start tmux session.
-- `pilot run [query]`
-  - discover tasks from `.pilot.yaml`, `Taskfile`, `Makefile`, `package.json`, `justfile`, `README.md` shell code blocks.
-- `pilot session`
-  - run configured session command, or attach/create tmux session based on folder name.
-- `pilot doctor`
-  - check required commands, env vars, files, and Go version requirements.
-- `pilot init`
-  - create `.pilot.yaml` template in current directory.
-- `pilot version`
-  - print build version information (`--short` and `--json` available).
+## Real-world flow example
 
-## Config
+```bash
+pilot-open payment
+pilot run test
+pilot run lint
+pilot doctor
+pilot session
+```
 
-`pilot` merges config in this order:
+This is the common value loop:
+find project quickly, run the right command quickly, then resume working context.
 
-1. Defaults
-2. Global config: `<UserConfigDir>/pilot/config.yaml` (if exists)
-3. Local config: nearest `.pilot.yaml` from current directory upward (or `--config` path)
+## Command reference
 
-See [`examples/pilot.yaml`](./examples/pilot.yaml).
+| Command | Purpose |
+|---|---|
+| `pilot open [query]` | Find a project path and print it, or open shell / run command / start session in target project |
+| `pilot run [query]` | Discover tasks from known sources and run selected task |
+| `pilot session` | Restore or create project session (`tmux` or configured command) |
+| `pilot doctor` | Check command/env/file prerequisites and Go version requirements |
+| `pilot init` | Generate `.pilot.yaml` template for current repository |
+| `pilot version` | Print build metadata (`--short`, `--json`) |
+
+## Configuration
+
+`pilot` loads configuration in this order:
+
+1. Built-in defaults
+2. Global config: `<UserConfigDir>/pilot/config.yaml`
+3. Nearest local config: `.pilot.yaml` (searching upward from current directory)
+
+Example config: [`examples/pilot.yaml`](./examples/pilot.yaml)
 
 Usage history is stored at `<UserConfigDir>/pilot/history.json`.
 On macOS this is typically `~/Library/Application Support/pilot/history.json`.
 
-## Notes
+## Shell integration
 
-- `pilot open` cannot change the parent shell directory directly. Use `pilot-open` helper or `pilot open --shell`.
-- In non-interactive mode, if multiple results match, provide a more specific query.
+`pilot open` returns a path and cannot directly change parent shell `cwd` by itself.
+Use helper function:
 
-## Build metadata
+```bash
+source /absolute/path/to/pilot/scripts/pilot.zsh
+pilot-open my-repo
+```
 
-`pilot version` uses build-time metadata injected with `ldflags`:
+## Project architecture
 
-- `Version`
-- `Commit`
-- `Date`
+```text
+cmd/pilot            # entrypoint
+internal/cli         # command layer (cobra)
+internal/discover    # project/task discovery
+internal/doctor      # environment and toolchain checks
+internal/session     # tmux session orchestration
+internal/history     # usage history persistence and ranking signal
+internal/meta        # build metadata (version/commit/date)
+docs/                # design/release/versioning docs
+```
 
-For local development, default values are used (`dev/none/unknown`) unless built with `make build`.
+## Build and release
 
-## Release
+Local build:
 
-This repository includes a [`goreleaser`](./.goreleaser.yaml) config.
+```bash
+make test
+make build
+pilot version --json
+```
+
+Snapshot release:
 
 ```bash
 goreleaser release --snapshot --clean
 ```
 
-Tag-based release is automated with GitHub Actions:
-
-- CI workflow: [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)
-- Release workflow: [`.github/workflows/release.yml`](./.github/workflows/release.yml)
-
-Create a tag to publish:
+Tag-based release:
 
 ```bash
 git tag v0.1.0
 git push origin v0.1.0
 ```
 
-For Homebrew tap publishing, configure `TAP_GITHUB_TOKEN` in repository secrets.
-Formula template reference: [`packaging/homebrew/pilot.rb.tmpl`](./packaging/homebrew/pilot.rb.tmpl).
+Current default pipeline publishes GitHub Release artifacts (archives + checksums).
+Homebrew publishing is optional and should be enabled only after creating a tap repository.
 
-Versioning/changelog references:
+Related files:
+
+- CI workflow: [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)
+- Release workflow: [`.github/workflows/release.yml`](./.github/workflows/release.yml)
+- GoReleaser config: [`.goreleaser.yaml`](./.goreleaser.yaml)
+- Homebrew formula template: [`packaging/homebrew/pilot.rb.tmpl`](./packaging/homebrew/pilot.rb.tmpl)
+- Release guide: [`docs/release.md`](./docs/release.md)
+
+## Roadmap
+
+- Better fuzzy ranking and interactive TUI selection.
+- Task aliasing and custom ranking per repository.
+- Richer doctor checks (ports, processes, language runtimes).
+- Plugin extension model.
+
+## Contributing
+
+Contributions are welcome.
+For versioning and release conventions, see:
 
 - [`docs/versioning.md`](./docs/versioning.md)
 - [`CHANGELOG.md`](./CHANGELOG.md)
+
+## FAQ
+
+**Q: Why doesn't `pilot open` directly change my terminal directory?**  
+A: Child processes cannot mutate parent shell `cwd`. Use `pilot-open` helper or `cd "$(pilot open <query>)"`.
+
+**Q: How are candidates ranked?**  
+A: Query match score + recency/frequency from usage history.
