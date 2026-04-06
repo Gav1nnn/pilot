@@ -1,0 +1,66 @@
+project_name: pilot
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: pilot
+    main: ./cmd/pilot
+    binary: pilot
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X github.com/zhanggavin/pilot/internal/meta.Version={{ .Version }}
+      - -X github.com/zhanggavin/pilot/internal/meta.Commit={{ .ShortCommit }}
+      - -X github.com/zhanggavin/pilot/internal/meta.Date={{ .Date }}
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- .Version }}_
+      {{- .Os }}_
+      {{- .Arch }}
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ .Version }}-next"
+
+changelog:
+  sort: asc
+  use: git
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+      - "^ci:"
+
+brews:
+  - repository:
+      owner: zhanggavin
+      name: homebrew-tap
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    homepage: "https://github.com/zhanggavin/pilot"
+    description: "Workspace orchestrator CLI for faster dev flow"
+    test: |
+      system "#{bin}/pilot", "version", "--short"
+    commit_author:
+      name: pilot-bot
+      email: bot@users.noreply.github.com

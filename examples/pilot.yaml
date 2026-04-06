@@ -1,0 +1,23 @@
+project_roots:
+  - ~/code
+  - ~/workspace
+  - ~/src
+
+session:
+  enabled: true
+  command: "tmux new -As my-project"
+
+tasks:
+  dev: "go run ./cmd/pilot"
+  test: "go test ./..."
+
+doctor:
+  commands:
+    - git
+    - go
+    - tmux
+  env:
+    - GOPATH
+  files:
+    - go.mod
+  go_min_version: "1.25"
