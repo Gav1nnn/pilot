@@ -85,14 +85,20 @@ func BuildPlan(dir string, cfg config.Config, opts Options) (Plan, error) {
 		return Plan{}, err
 	}
 
-	mainTask, pm, installCmd, warnings, err := selectMainTask(absDir, cfg, tasks, opts.TaskOverride)
-	if err != nil {
-		return Plan{}, err
-	}
-	plan.MainTask = mainTask
+	pm := detectPackageManager(absDir)
 	plan.PackageManager = pm
-	plan.InstallCommand = installCmd
-	plan.Warnings = append(plan.Warnings, warnings...)
+	plan.InstallCommand = detectInstallCommand(absDir, pm)
+
+	mainTask, _, installCmd, warnings, taskErr := selectMainTask(absDir, cfg, tasks, opts.TaskOverride)
+	if taskErr == nil {
+		plan.MainTask = mainTask
+		plan.InstallCommand = installCmd
+		plan.Warnings = append(plan.Warnings, warnings...)
+	} else if !opts.ServicesOnly {
+		return Plan{}, taskErr
+	} else {
+		plan.Warnings = append(plan.Warnings, "services-only mode: skipping main task resolution")
+	}
 
 	plan.EnvChecks = collectEnvChecks(absDir, cfg)
 	if shouldUseServices(cfg, opts.DisableServices) {

@@ -69,6 +69,20 @@ func TestBuildPlanServicesRequired(t *testing.T) {
 	}
 }
 
+func TestBuildPlanServicesOnlyWithoutTask(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "compose.yml"), "services:\n  db:\n    image: postgres:16\n")
+
+	cfg := config.Default()
+	plan, err := BuildPlan(dir, cfg, Options{ServicesOnly: true})
+	if err != nil {
+		t.Fatalf("BuildPlan returned error: %v", err)
+	}
+	if len(plan.ServiceCommands) == 0 {
+		t.Fatalf("expected services command in services-only mode")
+	}
+}
+
 func write(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
