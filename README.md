@@ -16,6 +16,7 @@
 
 `pilot` is a workspace orchestrator CLI built with Go.
 It focuses on the highest-friction part of daily development: getting into the right repo, finding the right command, restoring context, and validating environment readiness.
+Current support target is macOS and Linux.
 
 If you frequently switch between multiple projects, `pilot` helps you stop memorizing paths and task commands.
 
@@ -23,6 +24,7 @@ If you frequently switch between multiple projects, `pilot` helps you stop memor
 
 - Project discovery with ranking by query relevance and usage history.
 - Task discovery from `.pilot.yaml`, `Taskfile`, `Makefile`, `package.json`, `justfile`, and `README` shell blocks.
+- One-command bootstrap with `pilot up` (env checks, services, install, main task, optional session).
 - Session recovery with tmux (or custom session command).
 - Readiness checks for required commands, env vars, files, and Go minimum version.
 - Build metadata support (`version`, `commit`, `date`) for reproducible releases.
@@ -43,6 +45,7 @@ pilot init
 
 # 4) Typical daily flow
 pilot-open api
+pilot up
 pilot run dev
 pilot doctor
 pilot session
@@ -68,6 +71,7 @@ find project quickly, run the right command quickly, then resume working context
 | Command | Purpose |
 |---|---|
 | `pilot open [query]` | Find a project path and print it, or open shell / run command / start session in target project |
+| `pilot up` | Bootstrap current project (check env, start services, install deps, run main task) |
 | `pilot run [query]` | Discover tasks from known sources and run selected task |
 | `pilot session` | Restore or create project session (`tmux` or configured command) |
 | `pilot doctor` | Check command/env/file prerequisites and Go version requirements |
@@ -102,9 +106,11 @@ pilot-open my-repo
 ```text
 cmd/pilot            # entrypoint
 internal/cli         # command layer (cobra)
+internal/bootstrap   # project bootstrap planner/executor (pilot up)
 internal/discover    # project/task discovery
 internal/doctor      # environment and toolchain checks
 internal/session     # tmux session orchestration
+internal/workflow    # shared orchestration helpers
 internal/history     # usage history persistence and ranking signal
 internal/meta        # build metadata (version/commit/date)
 docs/                # design/release/versioning docs

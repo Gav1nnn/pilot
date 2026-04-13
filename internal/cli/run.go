@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 
@@ -56,7 +57,7 @@ func newRunCmd(st *state) *cobra.Command {
 			}
 			_ = history.RecordTask(st.Cwd, task.Name)
 
-			fmt.Printf("Running %s [%s]\n", task.Name, task.Command)
+			fmt.Fprintf(os.Stderr, "Running %s [%s]\n", task.Name, task.Command)
 			if dryRun {
 				return nil
 			}

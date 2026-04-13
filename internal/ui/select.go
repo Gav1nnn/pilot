@@ -20,11 +20,11 @@ func PickOne(prompt string, options []string) (int, error) {
 		return -1, errors.New("multiple matches in non-interactive mode; provide a more specific query")
 	}
 
-	fmt.Println(prompt)
+	fmt.Fprintln(os.Stderr, prompt)
 	for i, option := range options {
-		fmt.Printf("  %d) %s\n", i+1, option)
+		fmt.Fprintf(os.Stderr, "  %d) %s\n", i+1, option)
 	}
-	fmt.Print("Select an item by number: ")
+	fmt.Fprint(os.Stderr, "Select an item by number: ")
 
 	reader := bufio.NewReader(os.Stdin)
 	line, err := reader.ReadString('\n')

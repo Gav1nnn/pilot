@@ -49,9 +49,9 @@ func FilterTasks(tasks []Task, query string) []Task {
 	}
 	out := []Task{}
 	for _, task := range tasks {
-		if strings.Contains(strings.ToLower(task.Name), query) ||
-			strings.Contains(strings.ToLower(task.Command), query) ||
-			strings.Contains(strings.ToLower(task.Source), query) {
+		if queryMatch(query, task.Name) ||
+			queryMatch(query, task.Command) ||
+			queryMatch(query, task.Source) {
 			out = append(out, task)
 		}
 	}
@@ -187,6 +187,7 @@ func collectReadmeCommands(dir string, seen map[string]struct{}, out *[]Task) {
 		scanner := bufio.NewScanner(fd)
 		inCodeBlock := false
 		shellBlock := false
+		requirePrompt := false
 		sequence := 1
 		pending := ""
 
@@ -199,9 +200,11 @@ func collectReadmeCommands(dir string, seen map[string]struct{}, out *[]Task) {
 					inCodeBlock = true
 					lang := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(line, "```")))
 					shellBlock = isShellCodeBlock(lang)
+					requirePrompt = lang == "console"
 				} else {
 					inCodeBlock = false
 					shellBlock = false
+					requirePrompt = false
 					pending = ""
 				}
 				continue
@@ -213,7 +216,7 @@ func collectReadmeCommands(dir string, seen map[string]struct{}, out *[]Task) {
 				continue
 			}
 
-			cmd := normalizeReadmeCommand(line)
+			cmd := normalizeReadmeCommand(line, requirePrompt, pending != "")
 			if cmd == "" {
 				continue
 			}
@@ -251,10 +254,8 @@ func isShellCodeBlock(lang string) bool {
 	}
 }
 
-func normalizeReadmeCommand(line string) string {
+func normalizeReadmeCommand(line string, requirePrompt, allowContinuation bool) string {
 	line = strings.TrimSpace(line)
-	line = strings.TrimPrefix(line, "$ ")
-	line = strings.TrimPrefix(line, "> ")
 	if line == "" {
 		return ""
 	}
@@ -264,7 +265,49 @@ func normalizeReadmeCommand(line string) string {
 	if strings.HasPrefix(line, "```") {
 		return ""
 	}
+
+	if strings.HasPrefix(line, "$ ") {
+		return strings.TrimSpace(strings.TrimPrefix(line, "$ "))
+	}
+	if strings.HasPrefix(line, "> ") {
+		return strings.TrimSpace(strings.TrimPrefix(line, "> "))
+	}
+	if allowContinuation {
+		return line
+	}
+	if requirePrompt {
+		return ""
+	}
+	if !looksLikeShellCommand(line) {
+		return ""
+	}
 	return line
+}
+
+func looksLikeShellCommand(line string) bool {
+	first := strings.Fields(line)
+	if len(first) == 0 {
+		return false
+	}
+	token := first[0]
+	if token == "" {
+		return false
+	}
+	if strings.HasPrefix(token, "./") || strings.HasPrefix(token, "../") {
+		return true
+	}
+	if strings.ContainsAny(line, "|&;><$`(") {
+		return true
+	}
+
+	switch token {
+	case "go", "npm", "pnpm", "yarn", "bun", "make", "task", "just",
+		"docker", "docker-compose", "python", "pip", "uv", "poetry",
+		"node", "cargo", "mvn", "gradle", "bash", "sh":
+		return true
+	default:
+		return false
+	}
 }
 
 func addTask(task Task, seen map[string]struct{}, out *[]Task) {

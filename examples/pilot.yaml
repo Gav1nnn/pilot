@@ -11,6 +11,27 @@ tasks:
   dev: "go run ./cmd/pilot"
   test: "go test ./..."
 
+up:
+  task: "dev"
+  services: "auto"    # auto | required | off
+  session: "inherit"  # inherit | on | off
+  install: true
+
+setup:
+  commands:
+    - "echo setup-ready"
+
+services:
+  compose_file: "docker-compose.yml"
+  compose_services:
+    - db
+
+env:
+  files:
+    - .env
+  examples:
+    - .env.example
+
 doctor:
   commands:
     - git

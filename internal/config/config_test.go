@@ -65,6 +65,45 @@ doctor:
 	}
 }
 
+func TestLoadLocalCanDisableSession(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("HOME", tmp)
+	globalRoot, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatalf("UserConfigDir returned error: %v", err)
+	}
+	globalDir := filepath.Join(globalRoot, "pilot")
+	if err := os.MkdirAll(globalDir, 0o755); err != nil {
+		t.Fatalf("mkdir global config dir: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(globalDir, "config.yaml"), []byte(`
+session:
+  enabled: true
+`), 0o644); err != nil {
+		t.Fatalf("write global config: %v", err)
+	}
+
+	projectRoot := filepath.Join(tmp, "project")
+	nested := filepath.Join(projectRoot, "app")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatalf("mkdir project tree: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(projectRoot, ".pilot.yaml"), []byte(`
+session:
+  enabled: false
+`), 0o644); err != nil {
+		t.Fatalf("write local config: %v", err)
+	}
+
+	cfg, _, err := Load(nested, "")
+	if err != nil {
+		t.Fatalf("Load returned error: %v", err)
+	}
+	if SessionEnabled(cfg) {
+		t.Fatalf("expected local config to disable session")
+	}
+}
+
 func contains(items []string, value string) bool {
 	for _, item := range items {
 		if item == value {

@@ -61,6 +61,41 @@ go test -run TestSomething \
 	}
 }
 
+func TestDiscoverTasksSkipsConsoleOutputLines(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "README.md"), []byte(`
+# Demo
+
+`+"```console"+`
+$ npm test
+PASS
+`+"```"+`
+`))
+
+	tasks, err := DiscoverTasks(dir, config.Config{})
+	if err != nil {
+		t.Fatalf("DiscoverTasks returned error: %v", err)
+	}
+	commands := taskCommands(tasks)
+	if _, ok := commands["npm test"]; !ok {
+		t.Fatalf("expected command line from console block, got %v", commands)
+	}
+	if _, ok := commands["PASS"]; ok {
+		t.Fatalf("did not expect output line to be treated as command, got %v", commands)
+	}
+}
+
+func TestFilterTasksSupportsSubsequenceMatch(t *testing.T) {
+	input := []Task{
+		{Name: "pilot-dev", Command: "make dev"},
+		{Name: "other", Command: "echo ok"},
+	}
+	got := FilterTasks(input, "pld")
+	if len(got) != 1 || got[0].Name != "pilot-dev" {
+		t.Fatalf("expected subsequence query to match pilot-dev, got %+v", got)
+	}
+}
+
 func writeFile(t *testing.T, path string, content []byte) {
 	t.Helper()
 	if err := os.WriteFile(path, content, 0o644); err != nil {

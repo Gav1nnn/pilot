@@ -46,7 +46,7 @@ func FilterProjects(projects []Project, query string) []Project {
 	}
 	out := make([]Project, 0, len(projects))
 	for _, p := range projects {
-		if strings.Contains(strings.ToLower(p.Name), query) || strings.Contains(strings.ToLower(p.Path), query) {
+		if queryMatch(query, p.Name) || queryMatch(query, p.Path) {
 			out = append(out, p)
 		}
 	}

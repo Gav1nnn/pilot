@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 
@@ -9,8 +10,8 @@ import (
 	"github.com/zhanggavin/pilot/internal/discover"
 	"github.com/zhanggavin/pilot/internal/history"
 	"github.com/zhanggavin/pilot/internal/runner"
-	"github.com/zhanggavin/pilot/internal/session"
 	"github.com/zhanggavin/pilot/internal/ui"
+	"github.com/zhanggavin/pilot/internal/workflow"
 )
 
 func newOpenCmd(st *state) *cobra.Command {
@@ -67,7 +68,7 @@ func newOpenCmd(st *state) *cobra.Command {
 				return runner.RunInDir(execCmd, project.Path)
 			}
 			if withTmux {
-				return session.Start(project.Name, project.Path)
+				return workflow.StartSession(st.Config, project.Path, project.Name)
 			}
 			if shellMode {
 				return runner.OpenShell(project.Path)
@@ -76,14 +77,14 @@ func newOpenCmd(st *state) *cobra.Command {
 				fmt.Println(project.Path)
 				return nil
 			}
-			fmt.Printf("Selected project: %s\n", project.Path)
+			fmt.Fprintf(os.Stderr, "Selected project: %s\n", project.Path)
 			return nil
 		},
 	}
 
 	cmd.Flags().BoolVar(&shellMode, "shell", false, "open a subshell in selected project")
 	cmd.Flags().StringVar(&execCmd, "exec", "", "run a command in selected project")
-	cmd.Flags().BoolVar(&withTmux, "session", false, "start or switch tmux session for selected project")
+	cmd.Flags().BoolVar(&withTmux, "session", false, "start project session for selected project")
 	cmd.Flags().IntVar(&scanDepth, "depth", 4, "max recursive depth while scanning project roots")
 	cmd.Flags().BoolVar(&printOnly, "print", true, "print selected project path (default true)")
 

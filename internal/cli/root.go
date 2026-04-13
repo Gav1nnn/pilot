@@ -45,6 +45,7 @@ func NewRootCmd() *cobra.Command {
 
 	rootCmd.AddCommand(newOpenCmd(st))
 	rootCmd.AddCommand(newRunCmd(st))
+	rootCmd.AddCommand(newUpCmd(st))
 	rootCmd.AddCommand(newSessionCmd(st))
 	rootCmd.AddCommand(newDoctorCmd(st))
 	rootCmd.AddCommand(newInitCmd(st))
