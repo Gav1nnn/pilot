@@ -8,8 +8,8 @@
 <p align="center">
   <a href="https://github.com/Gav1nnn/pilot/actions/workflows/ci.yml"><img src="https://github.com/Gav1nnn/pilot/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/Gav1nnn/pilot/actions/workflows/release.yml"><img src="https://github.com/Gav1nnn/pilot/actions/workflows/release.yml/badge.svg" alt="Release"></a>
-  <a href="https://github.com/Gav1nnn/pilot/releases"><img src="https://img.shields.io/github/v/release/Gav1nnn/pilot?sort=semver" alt="Release Version"></a>
-  <a href="https://github.com/Gav1nnn/pilot/blob/main/go.mod"><img src="https://img.shields.io/github/go-mod/go-version/Gav1nnn/pilot" alt="Go Version"></a>
+  <a href="https://github.com/Gav1nnn/pilot/releases"><img src="https://img.shields.io/badge/Releases-GitHub-blue" alt="Releases"></a>
+  <a href="./go.mod"><img src="https://img.shields.io/badge/go.mod-view-informational" alt="go.mod"></a>
 </p>
 
 ## Why pilot
