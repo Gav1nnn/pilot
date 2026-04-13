@@ -165,6 +165,10 @@ For versioning and release conventions, see:
 - [`docs/versioning.md`](./docs/versioning.md)
 - [`CHANGELOG.md`](./CHANGELOG.md)
 
+## License
+
+MIT, see [`LICENSE`](./LICENSE).
+
 ## FAQ
 
 **Q: Why doesn't `pilot open` directly change my terminal directory?**  
